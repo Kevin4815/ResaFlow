@@ -51,7 +51,6 @@ export default function RegisterPage() {
         
                 console.log("Utilisateur créé !");
             } else if (data.alreadyExist) {
-                // Compte existant → afficher un message dans l'UI
                 setIsDifferent(true)
             }
           },

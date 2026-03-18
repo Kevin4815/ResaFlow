@@ -19,32 +19,44 @@ export default function LoginPage() {
 
     const mutation = useMutation({
         queryKey: ['login'],
-        mutationFn: (user) =>
-            fetch('http://localhost:5218/api/login',             
-            { 
-                method: 'POST', 
-                headers: {
-                    "Content-Type": "application/json",
-                  },
-                body: JSON.stringify(user),
-                credentials: 'include'
-            })    
-          .then(response => {
-            if (!response.ok) throw new Error('Failed to fetch');
-            return response.json()
-          }),
-        onSuccess: (res) => {
-            if(res.success){
-                setIsUserWrong(false)
-                navigate("/home")
-            } else {
-                setIsUserWrong(true)
+        mutationFn: async (user) => {
+          try {
+            const response = await fetch('http://localhost:5218/api/login', {
+              method: 'POST',
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(user),
+              credentials: 'include'
+            });
+      
+            if (!response.ok) {
+              const text = await response.text();
+              throw new Error(`Erreur serveur (${response.status}): ${text || 'réponse vide'}`);
             }
+      
+            const data = await response.json();
+      
+            if (typeof data.success === 'undefined') {
+              throw new Error('Réponse inattendue du serveur');
+            }
+      
+            return data;
+          } catch (err) {
+            throw new Error(err.message || 'Erreur réseau inconnue');
+          }
+        },
+        onSuccess: (res) => {
+          if (res.success) {
+            setIsUserWrong(false);
+            navigate("/home");
+          } else {
+            setIsUserWrong(true);
+          }
         },
         onError: (error) => {
-            console.error("Erreur :", error);
-          },
-      })
+          console.error("Erreur :", error);
+          setIsUserWrong(true);
+        },
+      });
 
     async function handleLogin(e){
         e.preventDefault()

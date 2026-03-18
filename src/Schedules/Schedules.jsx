@@ -37,37 +37,64 @@ export default function Schedules() {
     }));
   }
 
-  const { data } = useQuery({
+  const { data, isError, error } = useQuery({
     queryKey: ['getAppointments'],
     queryFn: async () => {
-      const res = await fetch(`http://localhost:5218/api/professional-schedule/${professional.id}`, {
-        credentials: 'include'
-      });
-      if (res.status === 401) navigate("/login");
-      if (!res.ok) throw new Error('Network error');
-      return res.json();
+      try {
+        const res = await fetch(`http://localhost:5218/api/professional-schedule/${professional.id}`, {
+          credentials: 'include'
+        });
+  
+        if (res.status === 401) {
+          navigate("/login");
+          return [];
+        }
+  
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(`Erreur réseau : ${res.status} ${text}`);
+        }
+  
+        return res.json();
+      } catch (err) {
+        throw new Error(`Impossible de récupérer le planning : ${err.message}`);
+      }
     }
-  })
+  });
 
   const mutation = useMutation({
-    mutationFn: (newAppointment) => {
-      return fetch('http://localhost:5218/api/appointment', {
-        credentials: 'include',
-        method: 'POST',
-        headers: {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(newAppointment)
-      }).then(res => res.json());
+    mutationFn: async (newAppointment) => {
+      try {
+        const res = await fetch('http://localhost:5218/api/appointment', {
+          credentials: 'include',
+          method: 'POST',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(newAppointment)
+        });
+  
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(`Erreur serveur ${res.status} : ${text}`);
+        }
+  
+        return res.json();
+      } catch (err) {
+        throw new Error(err.message || "Erreur réseau inconnue");
+      }
     },
     onSuccess: async (data) => {
       if (data.created) {
         setIsCreated(true);
-        await queryClient.invalidateQueries({ queryKey: ['getAppointments'] })
+        await queryClient.invalidateQueries({ queryKey: ['getAppointments'] });
       }
     },
-  })
+    onError: (error) => {
+      console.error("Erreur lors de la création du rendez-vous :", error);
+    },
+  });
 
   useEffect(() => {
     console.log(data);

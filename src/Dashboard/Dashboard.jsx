@@ -36,17 +36,30 @@ export default function Dashboard() {
     setSelectedValue(e ? e.value : '');
   };
 
-  const { data, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['getProfessionals'],
     queryFn: async () => {
-      const res = await fetch('http://localhost:5218/api/professionals', {
-        credentials: 'include'
-      });
-      if (res.status === 401) navigate("/login");
-      if (!res.ok) throw new Error('Network error');
-      return res.json();
+      try {
+        const res = await fetch('http://localhost:5218/api/professionals', {
+          credentials: 'include'
+        });
+  
+        if (res.status === 401) {
+          navigate("/login");
+          return [];
+        }
+  
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(`Erreur réseau : ${res.status} ${text}`);
+        }
+  
+        return res.json();
+      } catch (err) {
+        throw new Error(`Impossible de récupérer les professionnels : ${err.message}`);
+      }
     }
-  })
+  });
 
   useEffect(() => {
     if(data) {
@@ -61,6 +74,10 @@ export default function Dashboard() {
   useEffect(() => {
     console.log("Professionals mis à jour :", professionals);
   }, [professionals]);
+
+  {isLoading && <p>Chargement des professionnels...</p>}
+  {isError && <p>Erreur : {error.message}</p>}
+  {data && data.length === 0 && <p>Aucun professionnel trouvé.</p>}
 
   return (
     <div className="min-h-screen bg-slate-50 p-8">
